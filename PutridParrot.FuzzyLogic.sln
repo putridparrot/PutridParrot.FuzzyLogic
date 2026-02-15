@@ -1,0 +1,31 @@
+﻿
+Microsoft Visual Studio Solution File, Format Version 12.00
+# Visual Studio Version 17
+VisualStudioVersion = 17.14.36212.18 d17.14
+MinimumVisualStudioVersion = 10.0.40219.1
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "PutridParrot.FuzzyLogic", "PutridParrot.FuzzyLogic\PutridParrot.FuzzyLogic.csproj", "{DE7E6B66-767A-4D16-A8FC-5DEA7AC1D75E}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Tests.PutridParrot.FuzzyLogic", "Tests.PutridParrot.FuzzyLogic\Tests.PutridParrot.FuzzyLogic.csproj", "{9B8D8E47-0D35-48A5-BAB8-318C8C247780}"
+EndProject
+Global
+	GlobalSection(SolutionConfigurationPlatforms) = preSolution
+		Debug|Any CPU = Debug|Any CPU
+		Release|Any CPU = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(ProjectConfigurationPlatforms) = postSolution
+		{DE7E6B66-767A-4D16-A8FC-5DEA7AC1D75E}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{DE7E6B66-767A-4D16-A8FC-5DEA7AC1D75E}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{DE7E6B66-767A-4D16-A8FC-5DEA7AC1D75E}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{DE7E6B66-767A-4D16-A8FC-5DEA7AC1D75E}.Release|Any CPU.Build.0 = Release|Any CPU
+		{9B8D8E47-0D35-48A5-BAB8-318C8C247780}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{9B8D8E47-0D35-48A5-BAB8-318C8C247780}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{9B8D8E47-0D35-48A5-BAB8-318C8C247780}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{9B8D8E47-0D35-48A5-BAB8-318C8C247780}.Release|Any CPU.Build.0 = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(SolutionProperties) = preSolution
+		HideSolutionNode = FALSE
+	EndGlobalSection
+	GlobalSection(ExtensibilityGlobals) = postSolution
+		SolutionGuid = {FBE291F0-B4D3-4628-A48E-3C9B896A5726}
+	EndGlobalSection
+EndGlobal
