@@ -1,5 +1,7 @@
 # PutridParrot.FuzzyLogic
 
+[![CI](https://github.com/putridparrot/PutridParrot.FuzzyLogic/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/putridparrot/PutridParrot.FuzzyLogic/actions/workflows/ci.yml)
+
 Fuzzy logic is a way of defining the "degrees of truth" of something, as opposed to binary logic where something is either true or false. We use the range [0, 1] of decimal numbers to represent that degree of truth - just like probability a 0 means something is absolutely not true and 1 means it's absolutely true, values in between represent the degree of that truth. 
 
 For example a 0.8 suggests something is mostly true.
