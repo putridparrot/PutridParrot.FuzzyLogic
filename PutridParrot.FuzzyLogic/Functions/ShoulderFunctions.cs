@@ -18,6 +18,7 @@ public class LeftShoulderFunction : IMembershipFunction
         _b = b;
     }
 
+    /// <inheritdoc />
     public double GetMembership(double x)
     {
         if (x <= _a)
@@ -27,6 +28,7 @@ public class LeftShoulderFunction : IMembershipFunction
         return (_b - x) / (_b - _a);
     }
 
+    /// <inheritdoc />
     public (double Min, double Max)? Bounds => (_a, _b);
 }
 
@@ -48,6 +50,7 @@ public class RightShoulderFunction : IMembershipFunction
         _b = b;
     }
 
+    /// <inheritdoc />
     public double GetMembership(double x)
     {
         if (x >= _b)
@@ -57,5 +60,6 @@ public class RightShoulderFunction : IMembershipFunction
         return (x - _a) / (_b - _a);
     }
 
+    /// <inheritdoc />
     public (double Min, double Max)? Bounds => (_a, _b);
 }

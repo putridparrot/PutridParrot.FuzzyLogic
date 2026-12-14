@@ -34,12 +34,22 @@ public abstract class FuzzyExpression
     /// </summary>
     public abstract IEnumerable<FuzzyCondition> GetConditions();
 
+    /// <summary>Creates the expression "this AND other"</summary>
     public FuzzyExpression And(FuzzyExpression other) => new FuzzyAndExpression(this, other);
+
+    /// <summary>Creates the expression "this OR other"</summary>
     public FuzzyExpression Or(FuzzyExpression other) => new FuzzyOrExpression(this, other);
+
+    /// <summary>Creates the expression "NOT this"</summary>
     public FuzzyExpression Not() => new FuzzyNotExpression(this);
 
+    /// <summary>Creates the expression "left AND right"</summary>
     public static FuzzyExpression operator &(FuzzyExpression left, FuzzyExpression right) => left.And(right);
+
+    /// <summary>Creates the expression "left OR right"</summary>
     public static FuzzyExpression operator |(FuzzyExpression left, FuzzyExpression right) => left.Or(right);
+
+    /// <summary>Creates the expression "NOT operand"</summary>
     public static FuzzyExpression operator !(FuzzyExpression operand) => operand.Not();
 }
 
@@ -48,14 +58,19 @@ public abstract class FuzzyExpression
 /// </summary>
 public sealed class FuzzyAndExpression(FuzzyExpression left, FuzzyExpression right) : FuzzyExpression
 {
+    /// <summary>The left operand</summary>
     public FuzzyExpression Left { get; } = left ?? throw new ArgumentNullException(nameof(left));
+    /// <summary>The right operand</summary>
     public FuzzyExpression Right { get; } = right ?? throw new ArgumentNullException(nameof(right));
 
+    /// <inheritdoc />
     public override double Evaluate(IReadOnlyDictionary<string, double> inputs, FuzzyOperator andOperator, FuzzyOperator orOperator) =>
         andOperator(Left.Evaluate(inputs, andOperator, orOperator), Right.Evaluate(inputs, andOperator, orOperator));
 
+    /// <inheritdoc />
     public override IEnumerable<FuzzyCondition> GetConditions() => Left.GetConditions().Concat(Right.GetConditions());
 
+    /// <inheritdoc />
     public override string ToString() => $"({Left} AND {Right})";
 }
 
@@ -64,14 +79,19 @@ public sealed class FuzzyAndExpression(FuzzyExpression left, FuzzyExpression rig
 /// </summary>
 public sealed class FuzzyOrExpression(FuzzyExpression left, FuzzyExpression right) : FuzzyExpression
 {
+    /// <summary>The left operand</summary>
     public FuzzyExpression Left { get; } = left ?? throw new ArgumentNullException(nameof(left));
+    /// <summary>The right operand</summary>
     public FuzzyExpression Right { get; } = right ?? throw new ArgumentNullException(nameof(right));
 
+    /// <inheritdoc />
     public override double Evaluate(IReadOnlyDictionary<string, double> inputs, FuzzyOperator andOperator, FuzzyOperator orOperator) =>
         orOperator(Left.Evaluate(inputs, andOperator, orOperator), Right.Evaluate(inputs, andOperator, orOperator));
 
+    /// <inheritdoc />
     public override IEnumerable<FuzzyCondition> GetConditions() => Left.GetConditions().Concat(Right.GetConditions());
 
+    /// <inheritdoc />
     public override string ToString() => $"({Left} OR {Right})";
 }
 
@@ -80,12 +100,16 @@ public sealed class FuzzyOrExpression(FuzzyExpression left, FuzzyExpression righ
 /// </summary>
 public sealed class FuzzyNotExpression(FuzzyExpression operand) : FuzzyExpression
 {
+    /// <summary>The expression being negated</summary>
     public FuzzyExpression Operand { get; } = operand ?? throw new ArgumentNullException(nameof(operand));
 
+    /// <inheritdoc />
     public override double Evaluate(IReadOnlyDictionary<string, double> inputs, FuzzyOperator andOperator, FuzzyOperator orOperator) =>
         1.0 - Operand.Evaluate(inputs, andOperator, orOperator);
 
+    /// <inheritdoc />
     public override IEnumerable<FuzzyCondition> GetConditions() => Operand.GetConditions();
 
+    /// <inheritdoc />
     public override string ToString() => $"NOT {Operand}";
 }

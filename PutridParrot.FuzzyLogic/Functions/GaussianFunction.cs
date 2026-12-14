@@ -23,6 +23,7 @@ public class GaussianFunction : IMembershipFunction
         _center = center;
     }
 
+    /// <inheritdoc />
     public double GetMembership(double x)
     {
         var d = x - _center;

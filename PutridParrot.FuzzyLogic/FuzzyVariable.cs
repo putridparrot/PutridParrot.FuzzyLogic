@@ -37,6 +37,7 @@ public class FuzzyVariable
         Range = (min, max);
     }
 
+    /// <summary>The variable's name, used as the key for its crisp value in inference inputs and outputs</summary>
     public string Name { get; }
 
     /// <summary>
@@ -50,6 +51,7 @@ public class FuzzyVariable
     /// </summary>
     public double? DefaultValue { get; init; }
 
+    /// <summary>The variable's fuzzy sets, in the order they were added</summary>
     public IReadOnlyList<FuzzySet> Sets => _sets.AsReadOnly();
 
     /// <summary>

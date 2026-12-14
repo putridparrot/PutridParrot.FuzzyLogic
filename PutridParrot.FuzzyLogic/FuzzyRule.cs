@@ -59,6 +59,9 @@ public class FuzzyRule
     /// </summary>
     public FuzzyVariable? OutputVariable { get; }
 
+    /// <summary>
+    /// The name of the output set the consequent refers to
+    /// </summary>
     public string OutputSetName { get; }
 
     /// <summary>
@@ -113,6 +116,7 @@ public class FuzzyRule
     public double Evaluate(IReadOnlyDictionary<string, double> inputs) =>
         Evaluate(inputs, FuzzyOperators.And_Min, FuzzyOperators.Or_Max);
 
+    /// <inheritdoc />
     public override string ToString()
     {
         var text = Condition != null
@@ -155,10 +159,15 @@ public sealed class FuzzyRuleBuilder
 [Obsolete("Use FuzzyRule.If(...).Then(...) which supports AND/OR/NOT and works with FuzzyInferenceEngine.")]
 public class FuzzyRule1(List<(FuzzyCondition, double)> conditions, string outputSetName, FuzzyOperator op)
 {
+    /// <summary>The conditions, each paired with the crisp input value to test</summary>
     public List<(FuzzyCondition Condition, double InputValue)> Conditions { get; } =
         conditions ?? throw new ArgumentNullException(nameof(conditions));
+
+    /// <summary>The name of the output set</summary>
     public string OutputSetName { get; } =
         outputSetName ?? throw new ArgumentNullException(nameof(outputSetName));
+
+    /// <summary>The operator used to combine the conditions</summary>
     public FuzzyOperator Operator { get; } = op ?? throw new ArgumentNullException(nameof(op));
 
     /// <summary>

@@ -23,6 +23,7 @@ public class TrapezoidalFunction : IMembershipFunction
         _d = d;
     }
 
+    /// <inheritdoc />
     public double GetMembership(double x)
     {
         if (x < _a || x > _d)
@@ -35,5 +36,6 @@ public class TrapezoidalFunction : IMembershipFunction
         return (_d - x) / (_d - _c);
     }
 
+    /// <inheritdoc />
     public (double Min, double Max)? Bounds => (_a, _d);
 }

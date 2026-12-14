@@ -6,6 +6,13 @@
 /// </summary>
 public class FuzzySet
 {
+    /// <summary>
+    /// Creates a fuzzy set
+    /// </summary>
+    /// <param name="name">The linguistic term, e.g. "Hot"</param>
+    /// <param name="membershipFunction">The function giving the degree of membership of a crisp value</param>
+    /// <exception cref="ArgumentException">Thrown when name is null or empty</exception>
+    /// <exception cref="ArgumentNullException">Thrown when membershipFunction is null</exception>
     public FuzzySet(string name, IMembershipFunction membershipFunction)
     {
         if (string.IsNullOrWhiteSpace(name))
@@ -15,7 +22,10 @@ public class FuzzySet
         MembershipFunction = membershipFunction ?? throw new ArgumentNullException(nameof(membershipFunction));
     }
 
+    /// <summary>The linguistic term, e.g. "Hot", unique within its variable</summary>
     public string Name { get; }
+
+    /// <summary>The function giving the degree of membership of a crisp value</summary>
     public IMembershipFunction MembershipFunction { get; }
 
     /// <summary>

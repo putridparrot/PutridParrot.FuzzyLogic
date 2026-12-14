@@ -6,4 +6,33 @@
     <Nullable>enable</Nullable>
   </PropertyGroup>
 
+  <PropertyGroup Label="Package">
+    <PackageId>PutridParrot.FuzzyLogic</PackageId>
+    <Version>0.1.0</Version>
+    <Authors>Mark Timmings</Authors>
+    <Copyright>Copyright (c) 2025 Mark Timmings</Copyright>
+    <Description>A fuzzy logic library for .NET: fuzzy variables and sets, triangular, trapezoidal, Gaussian and shoulder membership functions, multi-input rules with AND/OR/NOT and weights, and a Mamdani inference engine with configurable operators, implication, aggregation and defuzzification (centroid, bisector, mean/smallest/largest of maximum).</Description>
+    <PackageTags>fuzzy;fuzzy-logic;fuzzy-inference;mamdani;defuzzification;membership-function;control;ai</PackageTags>
+    <PackageLicenseExpression>MIT</PackageLicenseExpression>
+    <PackageProjectUrl>https://github.com/putridparrot/PutridParrot.FuzzyLogic</PackageProjectUrl>
+    <RepositoryUrl>https://github.com/putridparrot/PutridParrot.FuzzyLogic.git</RepositoryUrl>
+    <RepositoryType>git</RepositoryType>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+
+    <!-- XML docs for IntelliSense, symbols and SourceLink for debugging -->
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <IncludeSymbols>true</IncludeSymbols>
+    <SymbolPackageFormat>snupkg</SymbolPackageFormat>
+    <PublishRepositoryUrl>true</PublishRepositoryUrl>
+    <EmbedUntrackedSources>true</EmbedUntrackedSources>
+  </PropertyGroup>
+
+  <PropertyGroup Condition="'$(GITHUB_ACTIONS)' == 'true'">
+    <ContinuousIntegrationBuild>true</ContinuousIntegrationBuild>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <None Include="..\README.md" Pack="true" PackagePath="\" />
+  </ItemGroup>
+
 </Project>

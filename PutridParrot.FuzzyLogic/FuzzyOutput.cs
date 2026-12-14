@@ -5,10 +5,17 @@ namespace PutridParrot.FuzzyLogic;
 /// </summary>
 public class FuzzyOutput
 {
-    public double Start { get; set; }     // Left base of triangle
-    public double Peak { get; set; }      // Peak of triangle
-    public double End { get; set; }       // Right base of triangle
-    public double Degree { get; set; }    // Firing strength (clipped height)
+    /// <summary>The left base of the triangle</summary>
+    public double Start { get; set; }
+
+    /// <summary>The x value of the triangle's peak</summary>
+    public double Peak { get; set; }
+
+    /// <summary>The right base of the triangle</summary>
+    public double End { get; set; }
+
+    /// <summary>The firing strength [0, 1], i.e. the height the triangle is clipped at</summary>
+    public double Degree { get; set; }
 
     /// <summary>
     /// Gets the membership value at a given x coordinate (clipped by degree)

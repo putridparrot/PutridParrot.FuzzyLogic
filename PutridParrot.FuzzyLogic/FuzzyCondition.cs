@@ -6,13 +6,20 @@
 /// </summary>
 public class FuzzyCondition : FuzzyExpression
 {
+    /// <summary>
+    /// Creates the condition "variable IS setName"
+    /// </summary>
+    /// <exception cref="ArgumentNullException">Thrown when variable or setName is null</exception>
     public FuzzyCondition(FuzzyVariable variable, string setName)
     {
         Variable = variable ?? throw new ArgumentNullException(nameof(variable));
         SetName = setName ?? throw new ArgumentNullException(nameof(setName));
     }
 
+    /// <summary>The variable whose input value is tested</summary>
     public FuzzyVariable Variable { get; }
+
+    /// <summary>The name of the set within <see cref="Variable"/> the input is tested against</summary>
     public string SetName { get; }
 
     /// <summary>
@@ -38,6 +45,7 @@ public class FuzzyCondition : FuzzyExpression
         return Evaluate(value);
     }
 
+    /// <inheritdoc />
     public override IEnumerable<FuzzyCondition> GetConditions()
     {
         yield return this;
@@ -54,5 +62,6 @@ public class FuzzyCondition : FuzzyExpression
         return set;
     }
 
+    /// <inheritdoc />
     public override string ToString() => $"{Variable.Name} IS {SetName}";
 }

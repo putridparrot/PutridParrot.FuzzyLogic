@@ -21,6 +21,7 @@ public class TriangularFunction : IMembershipFunction
         _c = c;
     }
 
+    /// <inheritdoc />
     public double GetMembership(double x)
     {
         if (x < _a || x > _c)
@@ -33,5 +34,6 @@ public class TriangularFunction : IMembershipFunction
         return (_c - x) / (_c - _b);
     }
 
+    /// <inheritdoc />
     public (double Min, double Max)? Bounds => (_a, _c);
 }
