@@ -6,28 +6,44 @@ namespace PutridParrot.FuzzyLogic;
 public static class FuzzyExtensions
 {
     /// <summary>
-    /// Converts a FuzzyVariable's sets to FuzzyOutputs for defuzzification
+    /// Converts a FuzzyVariable's sets to FuzzyOutputs for defuzzification.
+    /// Note: each set is approximated as a triangle, so plateaus (trapezoids) and curves (Gaussians)
+    /// are not preserved exactly. <see cref="FuzzyInferenceEngine"/> does not use this approximation.
     /// </summary>
     /// <param name="variable">The fuzzy variable</param>
     /// <param name="firingStrengths">Dictionary mapping set names to their firing strengths</param>
-    /// <param name="minX">Minimum x value for sampling</param>
-    /// <param name="maxX">Maximum x value for sampling</param>
+    /// <param name="minX">Minimum x value for sampling, defaults to the variable's range</param>
+    /// <param name="maxX">Maximum x value for sampling, defaults to the variable's range</param>
     /// <param name="resolution">Number of samples to take</param>
     /// <returns>List of fuzzy outputs ready for defuzzification</returns>
     public static List<FuzzyOutput> ToFuzzyOutputs(
-        this FuzzyVariable variable, 
+        this FuzzyVariable variable,
         Dictionary<string, double> firingStrengths,
-        double minX = 0,
-        double maxX = 100,
+        double? minX = null,
+        double? maxX = null,
         int resolution = 100)
     {
+        if (variable == null)
+            throw new ArgumentNullException(nameof(variable));
+        if (firingStrengths == null)
+            throw new ArgumentNullException(nameof(firingStrengths));
+        if (resolution <= 0)
+            throw new ArgumentOutOfRangeException(nameof(resolution), resolution, "Resolution must be greater than zero.");
+
+        if (minX == null || maxX == null)
+        {
+            var range = variable.GetEffectiveRange();
+            minX ??= range.Min;
+            maxX ??= range.Max;
+        }
+
         var outputs = new List<FuzzyOutput>();
 
         foreach (var set in variable.Sets)
         {
             if (firingStrengths.TryGetValue(set.Name, out var strength) && strength > 0)
             {
-                var fuzzyOutput = ApproximateAsTriangular(set, strength, minX, maxX, resolution);
+                var fuzzyOutput = ApproximateAsTriangular(set, strength, minX.Value, maxX.Value, resolution);
                 outputs.Add(fuzzyOutput);
             }
         }
@@ -46,7 +62,7 @@ public static class FuzzyExtensions
         int resolution)
     {
         var step = (maxX - minX) / resolution;
-        var peak = 0.0;
+        var peak = minX;
         var peakValue = 0.0;
         var start = minX;
         var end = maxX;
@@ -55,7 +71,7 @@ public static class FuzzyExtensions
         for (int i = 0; i <= resolution; i++)
         {
             var x = minX + i * step;
-            var mu = set.MembershipFunction.GetMembership(x);
+            var mu = set.GetMembership(x);
 
             if (mu > peakValue)
             {

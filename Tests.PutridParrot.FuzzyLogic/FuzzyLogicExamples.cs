@@ -94,14 +94,14 @@ public class FuzzyLogicExamples
     {
         // Using Gaussian functions for smooth transitions
         var distance = new FuzzyVariable("Distance")
-            .Add(new FuzzySet("Near", new GaussianFunction(0, 10)))
-            .Add(new FuzzySet("Medium", new GaussianFunction(50, 15)))
-            .Add(new FuzzySet("Far", new GaussianFunction(100, 20)));
+            .Add(new FuzzySet("Near", new GaussianFunction(sigma: 10, center: 0)))
+            .Add(new FuzzySet("Medium", new GaussianFunction(sigma: 15, center: 50)))
+            .Add(new FuzzySet("Far", new GaussianFunction(sigma: 20, center: 100)));
 
         var power = new FuzzyVariable("Power")
-            .Add(new FuzzySet("Low", new GaussianFunction(20, 10)))
-            .Add(new FuzzySet("Medium", new GaussianFunction(50, 15)))
-            .Add(new FuzzySet("High", new GaussianFunction(80, 10)));
+            .Add(new FuzzySet("Low", new GaussianFunction(sigma: 10, center: 20)))
+            .Add(new FuzzySet("Medium", new GaussianFunction(sigma: 15, center: 50)))
+            .Add(new FuzzySet("High", new GaussianFunction(sigma: 10, center: 80)));
 
         var engine = new FuzzyInferenceEngine()
             .AddInputVariable(distance)
@@ -130,14 +130,19 @@ public class FuzzyLogicExamples
         double tempInput = 30;
         double humidityInput = 75;
 
-        var conditions = new List<(FuzzyCondition, double)>
-        {
-            (new FuzzyCondition(temperature, "Hot"), tempInput),
-            (new FuzzyCondition(humidity, "High"), humidityInput)
-        };
+        var fanSpeed = new FuzzyVariable("FanSpeed", 0, 100)
+            .Add("High", new RightShoulderFunction(50, 100));
 
-        var rule = new FuzzyRule1(conditions, "High", FuzzyOperators.And_Min);
-        double ruleStrength = rule.Evaluate();
+        var rule = FuzzyRule
+            .If(temperature.Is("Hot") & humidity.Is("High"))
+            .Then(fanSpeed.Is("High"));
+
+        var inputs = new Dictionary<string, double>
+        {
+            ["Temperature"] = tempInput,
+            ["Humidity"] = humidityInput
+        };
+        double ruleStrength = rule.Evaluate(inputs);
 
         Console.WriteLine($"Rule Strength (Hot AND High): {ruleStrength:F2}");
         Assert.That(ruleStrength, Is.GreaterThan(0));

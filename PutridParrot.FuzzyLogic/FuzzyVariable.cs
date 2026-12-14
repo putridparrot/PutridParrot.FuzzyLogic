@@ -1,20 +1,84 @@
-﻿namespace PutridParrot.FuzzyLogic;
+﻿using System.Diagnostics.CodeAnalysis;
+
+namespace PutridParrot.FuzzyLogic;
 
 /// <summary>
 /// Fuzzy variables are the inputs and outputs of our fuzzy system, they're ways
 /// to put human-readable names to a collections of sets
 /// </summary>
-/// <param name="name"></param>
-public class FuzzyVariable(string name)
+public class FuzzyVariable
 {
-    public string Name { get; } = name;
-    public List<FuzzySet> Sets { get; } = new();
+    private readonly List<FuzzySet> _sets = new();
 
+    /// <summary>
+    /// Creates a variable without an explicit range. If the variable is used as an output its
+    /// range is inferred from the <see cref="IMembershipFunction.Bounds"/> of its sets.
+    /// </summary>
+    public FuzzyVariable(string name)
+    {
+        if (string.IsNullOrWhiteSpace(name))
+            throw new ArgumentException("Fuzzy variable name cannot be null or empty.", nameof(name));
+        Name = name;
+    }
+
+    /// <summary>
+    /// Creates a variable with an explicit range (universe of discourse). For output variables
+    /// this is the domain that is sampled during defuzzification.
+    /// </summary>
+    /// <exception cref="ArgumentException">Thrown when min &gt;= max or either is not finite</exception>
+    public FuzzyVariable(string name, double min, double max)
+        : this(name)
+    {
+        if (!double.IsFinite(min) || !double.IsFinite(max))
+            throw new ArgumentException("Range values must be finite numbers.");
+        if (min >= max)
+            throw new ArgumentException($"Range minimum ({min}) must be less than maximum ({max}).", nameof(min));
+
+        Range = (min, max);
+    }
+
+    public string Name { get; }
+
+    /// <summary>
+    /// The explicit range of the variable, or null when the range should be inferred from its sets
+    /// </summary>
+    public (double Min, double Max)? Range { get; }
+
+    /// <summary>
+    /// The crisp value the inference engine returns for this (output) variable when no rule fires.
+    /// When null the midpoint of the variable's range is used.
+    /// </summary>
+    public double? DefaultValue { get; init; }
+
+    public IReadOnlyList<FuzzySet> Sets => _sets.AsReadOnly();
+
+    /// <summary>
+    /// Adds a fuzzy set to the variable
+    /// </summary>
+    /// <exception cref="ArgumentNullException">Thrown when set is null</exception>
+    /// <exception cref="ArgumentException">Thrown when a set with the same name already exists</exception>
     public FuzzyVariable Add(FuzzySet set)
     {
-        Sets.Add(set);
+        if (set == null)
+            throw new ArgumentNullException(nameof(set));
+        if (TryGetSet(set.Name, out _))
+            throw new ArgumentException($"Fuzzy set '{set.Name}' already exists in variable '{Name}'.", nameof(set));
+
+        _sets.Add(set);
         return this;
     }
+
+    /// <summary>
+    /// Adds a fuzzy set to the variable
+    /// </summary>
+    public FuzzyVariable Add(string setName, IMembershipFunction membershipFunction) =>
+        Add(new FuzzySet(setName, membershipFunction));
+
+    /// <summary>
+    /// Creates a condition "variable IS setName" for use in rules, e.g.
+    /// <c>FuzzyRule.If(temperature.Is("Hot") &amp; humidity.Is("High")).Then(fanSpeed.Is("Fast"))</c>
+    /// </summary>
+    public FuzzyCondition Is(string setName) => new(this, setName);
 
     /// <summary>
     /// Fuzzifies the crisp value by computing membership degrees across all fuzzy sets
@@ -24,10 +88,10 @@ public class FuzzyVariable(string name)
     /// <exception cref="InvalidOperationException">Thrown when the variable has no fuzzy sets</exception>
     public Dictionary<string, double> Fuzzify(double value)
     {
-        if (Sets.Count == 0)
+        if (_sets.Count == 0)
             throw new InvalidOperationException($"Cannot fuzzify variable '{Name}' with no fuzzy sets.");
-        
-        return Sets.ToDictionary(s => s.Name, s => s.MembershipFunction.GetMembership(value));
+
+        return _sets.ToDictionary(s => s.Name, s => s.GetMembership(value));
     }
 
     /// <summary>
@@ -38,257 +102,47 @@ public class FuzzyVariable(string name)
     /// <exception cref="ArgumentException">Thrown when no set with the given name exists</exception>
     public FuzzySet GetSet(string setName)
     {
-        var set = Sets.FirstOrDefault(s => s.Name == setName);
-        if (set == null)
+        if (!TryGetSet(setName, out var set))
             throw new ArgumentException($"Fuzzy set '{setName}' not found in variable '{Name}'.", nameof(setName));
         return set;
     }
-}
-
-
-/// <summary>
-/// Represents a fuzzy output with a triangular membership function and firing strength
-/// </summary>
-public class FuzzyOutput
-{
-    public double Start { get; set; }     // Left base of triangle
-    public double Peak { get; set; }      // Peak of triangle
-    public double End { get; set; }       // Right base of triangle
-    public double Degree { get; set; }    // Firing strength (clipped height)
 
     /// <summary>
-    /// Gets the membership value at a given x coordinate (clipped by degree)
+    /// Tries to get a fuzzy set by name
     /// </summary>
-    public double GetMembership(double x)
+    public bool TryGetSet(string setName, [MaybeNullWhen(false)] out FuzzySet set)
     {
-        if (x <= Start || x >= End) return 0;
-        
-        double mu;
-        if (x <= Peak)
-            mu = (Peak - Start) == 0 ? 0 : (x - Start) / (Peak - Start);
-        else
-            mu = (End - Peak) == 0 ? 0 : (End - x) / (End - Peak);
-
-        return Math.Max(0, Math.Min(mu, Degree));
+        set = _sets.FirstOrDefault(s => s.Name == setName);
+        return set != null;
     }
 
     /// <summary>
-    /// Validates the fuzzy output parameters
+    /// Gets the explicit <see cref="Range"/> or, if none was given, the union of the
+    /// bounds of all the variable's sets
     /// </summary>
-    public bool IsValid() => Start <= Peak && Peak <= End && Degree >= 0 && Degree <= 1;
-}
-
-/// <summary>
-/// Provides defuzzification methods to convert fuzzy outputs to crisp values
-/// </summary>
-/// <example>
-/// var outputs = new List&lt;FuzzyOutput&gt;
-/// {
-///    new FuzzyOutput { Start = 0, Peak = 50, End = 100, Degree = 0.6 },
-///    new FuzzyOutput { Start = 50, Peak = 75, End = 100, Degree = 0.3 }
-/// };
-/// double crispValue = Defuzzification.Centroid(outputs);
-/// Console.WriteLine($"Defuzzified output: {crispValue:F2}");
-/// </example>
-public static class Defuzzification
-{
-    /// <summary>
-    /// Defuzzification aggregation method
-    /// </summary>
-    public enum AggregationMethod
+    /// <exception cref="InvalidOperationException">Thrown when no range was given and it cannot be inferred</exception>
+    public (double Min, double Max) GetEffectiveRange()
     {
-        /// <summary>Takes the maximum membership value at each point</summary>
-        Max,
-        /// <summary>Sums membership values at each point</summary>
-        Sum,
-        /// <summary>Takes the probabilistic sum (a + b - a*b)</summary>
-        ProbabilisticSum
-    }
+        if (Range.HasValue)
+            return Range.Value;
 
-    /// <summary>
-    /// Centroid (Center of Gravity/Center of Area) defuzzification method with proper aggregation
-    /// </summary>
-    /// <param name="outputs">List of fuzzy outputs to defuzzify</param>
-    /// <param name="resolution">Number of sample points (higher = more accurate but slower)</param>
-    /// <param name="aggregation">Method to combine overlapping membership functions</param>
-    /// <returns>The crisp defuzzified value</returns>
-    /// <exception cref="ArgumentException">Thrown when outputs list is null or empty</exception>
-    public static double Centroid(List<FuzzyOutput> outputs, int resolution = 100, AggregationMethod aggregation = AggregationMethod.Max)
-    {
-        if (outputs == null || outputs.Count == 0)
-            throw new ArgumentException("Outputs list cannot be null or empty.", nameof(outputs));
+        if (_sets.Count == 0)
+            throw new InvalidOperationException($"Cannot determine the range of variable '{Name}' as it has no fuzzy sets.");
 
-        if (outputs.Any(o => !o.IsValid()))
-            throw new ArgumentException("One or more fuzzy outputs have invalid parameters.", nameof(outputs));
-
-        var min = outputs.Min(o => o.Start);
-        var max = outputs.Max(o => o.End);
-        var step = (max - min) / resolution;
-
-        var numerator = 0.0;
-        var denominator = 0.0;
-
-        for (int i = 0; i <= resolution; i++)
+        var min = double.MaxValue;
+        var max = double.MinValue;
+        foreach (var set in _sets)
         {
-            var x = min + i * step;
-            var aggregatedMu = AggregateOutputs(outputs, x, aggregation);
+            var bounds = set.MembershipFunction.Bounds;
+            if (bounds == null)
+                throw new InvalidOperationException(
+                    $"Cannot infer the range of variable '{Name}' because set '{set.Name}' does not provide bounds. " +
+                    "Create the variable with an explicit range.");
 
-            numerator += x * aggregatedMu;
-            denominator += aggregatedMu;
+            min = Math.Min(min, bounds.Value.Min);
+            max = Math.Max(max, bounds.Value.Max);
         }
 
-        return denominator == 0 ? (min + max) / 2 : numerator / denominator;
-    }
-
-    /// <summary>
-    /// Bisector defuzzification method - finds the x value that divides the area under the curve in half
-    /// </summary>
-    public static double Bisector(List<FuzzyOutput> outputs, int resolution = 100, AggregationMethod aggregation = AggregationMethod.Max)
-    {
-        if (outputs == null || outputs.Count == 0)
-            throw new ArgumentException("Outputs list cannot be null or empty.", nameof(outputs));
-
-        var min = outputs.Min(o => o.Start);
-        var max = outputs.Max(o => o.End);
-        var step = (max - min) / resolution;
-
-        var totalArea = 0.0;
-        var areas = new double[resolution + 1];
-
-        for (int i = 0; i <= resolution; i++)
-        {
-            var x = min + i * step;
-            areas[i] = AggregateOutputs(outputs, x, aggregation);
-            totalArea += areas[i];
-        }
-
-        if (totalArea == 0) return (min + max) / 2;
-
-        var halfArea = totalArea / 2;
-        var accumulatedArea = 0.0;
-
-        for (int i = 0; i <= resolution; i++)
-        {
-            accumulatedArea += areas[i];
-            if (accumulatedArea >= halfArea)
-                return min + i * step;
-        }
-
-        return max;
-    }
-
-    /// <summary>
-    /// Mean of Maximum (MOM) defuzzification - returns the average of x values where membership is maximum
-    /// </summary>
-    public static double MeanOfMaximum(List<FuzzyOutput> outputs, int resolution = 100, AggregationMethod aggregation = AggregationMethod.Max)
-    {
-        if (outputs == null || outputs.Count == 0)
-            throw new ArgumentException("Outputs list cannot be null or empty.", nameof(outputs));
-
-        var min = outputs.Min(o => o.Start);
-        var max = outputs.Max(o => o.End);
-        var step = (max - min) / resolution;
-
-        var maxMu = 0.0;
-        var maxValues = new List<double>();
-
-        for (int i = 0; i <= resolution; i++)
-        {
-            var x = min + i * step;
-            var mu = AggregateOutputs(outputs, x, aggregation);
-
-            if (mu > maxMu)
-            {
-                maxMu = mu;
-                maxValues.Clear();
-                maxValues.Add(x);
-            }
-            else if (Math.Abs(mu - maxMu) < 0.0001 && mu > 0)
-            {
-                maxValues.Add(x);
-            }
-        }
-
-        return maxValues.Count > 0 ? maxValues.Average() : (min + max) / 2;
-    }
-
-    /// <summary>
-    /// Smallest of Maximum (SOM) defuzzification - returns the smallest x value where membership is maximum
-    /// </summary>
-    public static double SmallestOfMaximum(List<FuzzyOutput> outputs, int resolution = 100, AggregationMethod aggregation = AggregationMethod.Max)
-    {
-        if (outputs == null || outputs.Count == 0)
-            throw new ArgumentException("Outputs list cannot be null or empty.", nameof(outputs));
-
-        var min = outputs.Min(o => o.Start);
-        var max = outputs.Max(o => o.End);
-        var step = (max - min) / resolution;
-
-        var maxMu = 0.0;
-        var smallestMax = max;
-
-        for (int i = 0; i <= resolution; i++)
-        {
-            var x = min + i * step;
-            var mu = AggregateOutputs(outputs, x, aggregation);
-
-            if (mu > maxMu)
-            {
-                maxMu = mu;
-                smallestMax = x;
-            }
-        }
-
-        return maxMu > 0 ? smallestMax : (min + max) / 2;
-    }
-
-    /// <summary>
-    /// Largest of Maximum (LOM) defuzzification - returns the largest x value where membership is maximum
-    /// </summary>
-    public static double LargestOfMaximum(List<FuzzyOutput> outputs, int resolution = 100, AggregationMethod aggregation = AggregationMethod.Max)
-    {
-        if (outputs == null || outputs.Count == 0)
-            throw new ArgumentException("Outputs list cannot be null or empty.", nameof(outputs));
-
-        var min = outputs.Min(o => o.Start);
-        var max = outputs.Max(o => o.End);
-        var step = (max - min) / resolution;
-
-        var maxMu = 0.0;
-        var largestMax = min;
-
-        for (int i = 0; i <= resolution; i++)
-        {
-            var x = min + i * step;
-            var mu = AggregateOutputs(outputs, x, aggregation);
-
-            if (mu >= maxMu)
-            {
-                maxMu = mu;
-                largestMax = x;
-            }
-        }
-
-        return maxMu > 0 ? largestMax : (min + max) / 2;
-    }
-
-    /// <summary>
-    /// Legacy method for backward compatibility
-    /// </summary>
-    [Obsolete("Use Centroid method instead")]
-    public static double DefuzzifyCentroid(List<FuzzyOutput> outputs, int resolution = 100) => 
-        Centroid(outputs, resolution);
-
-    private static double AggregateOutputs(List<FuzzyOutput> outputs, double x, AggregationMethod method)
-    {
-        return method switch
-        {
-            AggregationMethod.Max => outputs.Max(o => o.GetMembership(x)),
-            AggregationMethod.Sum => outputs.Sum(o => o.GetMembership(x)),
-            AggregationMethod.ProbabilisticSum => outputs
-                .Select(o => o.GetMembership(x))
-                .Aggregate(0.0, (acc, mu) => acc + mu - (acc * mu)),
-            _ => throw new ArgumentException($"Unknown aggregation method: {method}")
-        };
+        return (min, max);
     }
 }
