@@ -1,7 +1,9 @@
 name: Publish to NuGet
 
 # Push a tag such as v0.1.0 or v1.0.0-beta.1 to build, test and publish that version.
-# Requires a repository secret NUGET_API_KEY with push rights for PutridParrot.FuzzyLogic.
+# Publishes using nuget.org trusted publishing (OIDC), which requires:
+#   - a trusted publishing policy on nuget.org for this repository and workflow file (publish.yml)
+#   - a repository secret NUGET_USER containing the nuget.org profile name (not email address)
 on:
   push:
     tags:
@@ -9,6 +11,7 @@ on:
 
 permissions:
   contents: read
+  id-token: write # lets the job request the GitHub OIDC token that NuGet/login exchanges for a temporary API key
 
 jobs:
   publish:
@@ -54,9 +57,16 @@ jobs:
           name: packages
           path: ./artifacts/*
 
+      # Request the temporary API key just before pushing, it is only valid for 1 hour
+      - name: NuGet login (OIDC → temporary API key)
+        uses: NuGet/login@v1
+        id: login
+        with:
+          user: ${{ secrets.NUGET_USER }}
+
       - name: Push to NuGet
         run: >
           dotnet nuget push "./artifacts/*.nupkg"
-          --api-key "${{ secrets.NUGET_API_KEY }}"
+          --api-key "${{ steps.login.outputs.NUGET_API_KEY }}"
           --source https://api.nuget.org/v3/index.json
           --skip-duplicate
