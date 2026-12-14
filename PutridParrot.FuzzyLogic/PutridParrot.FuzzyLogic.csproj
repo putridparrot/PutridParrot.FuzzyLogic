@@ -8,7 +8,7 @@
 
   <PropertyGroup Label="Package">
     <PackageId>PutridParrot.FuzzyLogic</PackageId>
-    <Version>0.1.3</Version>
+    <Version>0.1.4</Version>
     <Authors>Mark Timmings</Authors>
     <Copyright>Copyright (c) 2025 Mark Timmings</Copyright>
     <Description>A fuzzy logic library for .NET: fuzzy variables and sets, triangular, trapezoidal, Gaussian and shoulder membership functions, multi-input rules with AND/OR/NOT and weights, and a Mamdani inference engine with configurable operators, implication, aggregation and defuzzification (centroid, bisector, mean/smallest/largest of maximum).</Description>
